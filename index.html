@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚨 紧急推送工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 36px;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .alert-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+            font-size: 15px;
+        }
+
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #ff6b6b;
+        }
+
+        .btn-send {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-send:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-send:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 15px;
+            color: #ff6b6b;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #ff6b6b;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .results h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .result-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .result-success {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+        }
+
+        .result-error {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+        }
+
+        .result-icon {
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .result-content {
+            flex: 1;
+        }
+
+        .result-key {
+            font-family: monospace;
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .result-message {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .result-success .result-message {
+            color: #155724;
+        }
+
+        .result-error .result-message {
+            color: #721c24;
+        }
+
+        .info-box {
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff3cd;
+            border-radius: 12px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .info-box h3 {
+            color: #856404;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .info-box ul {
+            padding-left: 20px;
+            color: #856404;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: 700;
+            color: #ff6b6b;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚨 发财通知 🚨</h1>
+        <div class="subtitle">紧急通知推送工具 - 突破静音与睡眠模式</div>
+
+        <div style="text-align: center;">
+            <span class="alert-badge">🔊 语音播报 | 🚨 Critical 级别 | 💤 突破静音</span>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number" id="keyCount">2</div>
+                <div class="stat-label">设备数量</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="successCount">0</div>
+                <div class="stat-label">成功推送</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <label>📝 标题</label>
+            <input type="text" id="title" value="🚨 捡钱了 🚨" placeholder="通知标题">
+            <div class="help-text">显示在通知顶部的标题</div>
+        </div>
+
+        <div class="section">
+            <label>💬 消息内容</label>
+            <textarea id="body" placeholder="输入要紧急推送的消息内容...
+
+示例：
+💰 瀑布捡钱：BTC跌破 $45,000，抄底机会！
+📈 暴涨出货：ETH涨幅 +15%，建议止盈
+⚡ 套利警报：USDT差价 0.8%，火币→币安"></textarea>
+            <div class="help-text">详细的通知内容，支持多行文本</div>
+        </div>
+
+        <div class="section">
+            <label>📁 通知类型</label>
+            <select id="group">
+                <option value="瀑布捡钱">💰 瀑布捡钱</option>
+                <option value="暴涨出货">📈 暴涨出货</option>
+                <option value="套利警报">⚡ 套利警报</option>
+            </select>
+            <div class="help-text">在通知中心按类型归类，方便查看和管理不同场景的通知</div>
+        </div>
+
+        <div class="section">
+            <label>🔔 提示音</label>
+            <select id="sound">
+                <option value="alarm">⏰ Alarm (闹钟)</option>
+                <option value="minuet">🎻 Minuet (小步舞曲)</option>
+                <option value="newsflash">📰 News Flash (新闻快报)</option>
+                <option value="telegraph">📟 Telegraph (电报)</option>
+            </select>
+            <div class="help-text">建议使用 minuet 或 Alarm 获得最佳警报效果</div>
+        </div>
+
+        <button class="btn-send" id="sendBtn" onclick="sendNotifications()">
+            🚀 立即推送到所有设备
+        </button>
+
+        <div class="loading" id="loading">
+            <span class="spinner"></span>
+            正在推送到所有设备...
+        </div>
+
+        <div id="results" class="results">
+            <h3>📊 推送结果</h3>
+            <div id="resultsList"></div>
+        </div>
+
+        <div class="info-box">
+            <h3>⚡ 功能特点</h3>
+            <ul>
+                <li><strong>Critical 级别：</strong>最高优先级通知，突破勿扰模式</li>
+                <li><strong>语音播报：</strong>自动朗读消息内容（call=1）</li>
+                <li><strong>分组管理：</strong>在通知中心按组归类，方便查看历史</li>
+                <li><strong>多设备推送：</strong>同时推送到 2 个设备</li>
+                <li><strong>即时到达：</strong>秒级送达，不错过重要信息</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 内置的 Bark Keys
+        const BARK_KEYS = [
+            'BiCvE3cbfzmuJchYXHFDA',
+            'bpghutJdJZagsELpmMoK76'
+        ];
+
+        // 更新设备数量显示
+        document.getElementById('keyCount').textContent = BARK_KEYS.length;
+
+        async function sendNotifications() {
+            const title = document.getElementById('title').value.trim();
+            const body = document.getElementById('body').value.trim();
+            const group = document.getElementById('group').value.trim();
+            const sound = document.getElementById('sound').value;
+
+            if (!title) {
+                alert('⚠️ 请输入通知标题！');
+                return;
+            }
+
+            if (!body) {
+                alert('⚠️ 请输入消息内容！');
+                return;
+            }
+
+            const sendBtn = document.getElementById('sendBtn');
+            const loading = document.getElementById('loading');
+            const resultsDiv = document.getElementById('results');
+            const resultsList = document.getElementById('resultsList');
+            const successCount = document.getElementById('successCount');
+
+            sendBtn.disabled = true;
+            loading.classList.add('active');
+            resultsDiv.classList.remove('show');
+            resultsList.innerHTML = '';
+
+            const results = await Promise.all(BARK_KEYS.map(async (key) => {
+                try {
+                    // 使用 POST 方式发送 JSON 数据
+                    const url = `https://api.day.app/${key}`;
+                    const payload = {
+                        title: title,
+                        body: body,
+                        group: group,
+                        sound: sound,
+                        level: "critical",
+                        call: 1,  // 语音播报
+                        icon: "https://raw.githubusercontent.com/Finb/Bark/master/assets/logo.png"
+                    };
+
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await response.json();
+
+                    return {
+                        key: key,
+                        success: response.ok && data.code === 200,
+                        message: data.message || '推送成功'
+                    };
+                } catch (error) {
+                    return {
+                        key: key,
+                        success: false,
+                        message: '网络错误：' + error.message
+                    };
+                }
+            }));
+
+            // 统计成功数量
+            const successTotal = results.filter(r => r.success).length;
+            successCount.textContent = successTotal;
+
+            resultsList.innerHTML = results.map(result => `
+                <div class="result-item ${result.success ? 'result-success' : 'result-error'}">
+                    <div class="result-icon">${result.success ? '✅' : '❌'}</div>
+                    <div class="result-content">
+                        <div class="result-key">${maskKey(result.key)}</div>
+                        <div class="result-message">${result.message}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            resultsDiv.classList.add('show');
+            sendBtn.disabled = false;
+            loading.classList.remove('active');
+
+            // 如果全部成功，显示提示
+            if (successTotal === BARK_KEYS.length) {
+                const groupName = group === '瀑布捡钱' ? '💰 瀑布捡钱' :
+                                 group === '暴涨出货' ? '📈 暴涨出货' :
+                                 group === '套利警报' ? '⚡ 套利警报' : group;
+                setTimeout(() => {
+                    alert(`🎉 成功推送到所有 ${BARK_KEYS.length} 个设备！\n类型：${groupName}`);
+                }, 300);
+            }
+        }
+
+        // 隐藏部分 Key 以保护隐私
+        function maskKey(key) {
+            if (key.length <= 8) return key;
+            return key.substring(0, 6) + '***' + key.substring(key.length - 4);
+        }
+
+        // 支持 Enter 键发送（Ctrl/Cmd + Enter）
+        document.getElementById('body').addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                sendNotifications();
+            }
+        });
+    </script>
+</body>
+</html>
